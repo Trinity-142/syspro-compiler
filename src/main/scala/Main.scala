@@ -11,7 +11,7 @@ private enum Stop {
 
 private type Step[A] = Either[Stop, A]
 
-private case class Config (
+private case class Config(
   inputPath: String = "",
   tokensOut: Option[String] = None,
   astOut:    Option[String] = None,
@@ -43,13 +43,13 @@ private val usage =
 }
 
 private def compile(cfg: Config): Step[Unit] = {
-  val needParse   = cfg.astOut.isDefined || cfg.llvmOut.isDefined || cfg.tokensOut.isEmpty
+  val onlyLex = cfg.tokensOut.isDefined && cfg.astOut.isEmpty && cfg.llvmOut.isEmpty
 
   for {
     source           <- readFile(cfg.inputPath)
     tokens            = Lexer.lexing(LazyList.from(source), 1, 1, Nil)
     _                <- writeOpt(cfg.tokensOut, tokens.mkString("[\n", ",\n", "\n]"))
-    _                <- continueIf(needParse, checkOnStop = lexerErrors(tokens))
+    _                <- stopIf(onlyLex, checkOnStop = lexerErrors(tokens))
 
     (ast, parseErrs)  = Parser.parseProgram(tokens)
     _                <- writeOpt(cfg.astOut, AstSerializer.toJson(ast))
@@ -64,10 +64,13 @@ private def compile(cfg: Config): Step[Unit] = {
 
 // ------------ UTILITIES ------------
 
-private def continueIf(cond: Boolean, checkOnStop: => List[String] = Nil): Step[Unit] =
-  if (cond) Right(())
-  else if (checkOnStop.nonEmpty) Left(Stop.Failed(checkOnStop))
-  else Left(Stop.Done)
+private def stopIf(cond: Boolean, checkOnStop: => List[String] = Nil): Step[Unit] =
+  if (!cond) Right(())
+  else {
+    val errors = checkOnStop
+    if (errors.nonEmpty) Left(Stop.Failed(errors))
+    else Left(Stop.Done)
+  }
 
 private def checkErrors(errors: List[String]): Step[Unit] =
   Either.cond(errors.isEmpty, (), Stop.Failed(errors))
