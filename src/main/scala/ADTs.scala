@@ -83,6 +83,17 @@ enum Token(val line: Int, val column: Int) extends Coords {
   case False(l: Int, c: Int)    extends Token(l, c)
   case Eof(l: Int, c: Int)      extends Token(l, c)
 
+  case Int8(l: Int, c: Int)     extends Token(l, c)
+  case Int16(l: Int, c: Int)    extends Token(l, c)
+  case Int32(l: Int, c: Int)    extends Token(l, c)
+  case Int64(l: Int, c: Int)    extends Token(l, c)
+  case Bool(l: Int, c: Int)     extends Token(l, c)
+  case StrType(l: Int, c: Int)  extends Token(l, c)
+  case Void(l: Int, c: Int)     extends Token(l, c)
+  case Cast(l: Int, c: Int)     extends Token(l, c)
+  case Colon(l: Int, c: Int)    extends Token(l, c)
+
+  case StrTok(value: String, l: Int, c: Int) extends Token(l, c)
   case Ident(value: String, l: Int, c: Int)  extends Token(l, c)
   case IntTok(value: String, l: Int, c: Int) extends Token(l, c)
   case ErrorTok(msg: String, l: Int, c: Int) extends Token(l, c)
@@ -122,8 +133,18 @@ enum Token(val line: Int, val column: Int) extends Coords {
     case _: False        => "false"
     case Ident(v, _, _)  => v
     case IntTok(v, _, _) => v
-    case ErrorTok(msg, _, _) => msg
-    case _: Eof          => "EOF"
+    case Token.StrTok(v, _, _) => v
+    case ErrorTok(msg, _, _)   => msg
+    case Token.Int8(_, _)      => "Int8"
+    case Token.Int16(_, _)     =>  "Int16"
+    case Token.Int32(_, _)     =>  "Int32"
+    case Token.Int64(_, _)     =>  "Int64"
+    case Token.Bool(_, _)      =>  "Bool"
+    case Token.StrType(_, _)   => "String"
+    case Token.Void(_, _)      => "Void"
+    case Token.Cast(_, _)      =>  "cast"
+    case Token.Colon(_, _)     =>  ":"
+    case _: Eof                =>  "EOF"
   }
 
   def kind: String = this match {
@@ -162,9 +183,31 @@ enum Token(val line: Int, val column: Int) extends Coords {
     case _: Ident    => "IDENT"
     case _: IntTok   => "INT"
     case _: ErrorTok => "ERROR"
+    case _: Int8     => "INT8"
+    case _: Int16    => "INT16"
+     case _: Int32   => "INT32"
+    case _: Int64    => "INT64"
+    case _: Bool     => "BOOL"
+    case _: StrType  => "STRING"
+    case _: Void     => "VOID"
+    case _: Cast     => "CAST"
+    case _: Colon    => "COLON"
+    case _: StrTok   => "STR"
     case _: Eof      => "EOF"
   }
 
+  private def escape(s: String): String = {
+    val sb = new StringBuilder(s.length)
+    s.foreach {
+      case '\\' => sb.append(raw"\\")
+      case '"'  => sb.append('\\').append('"')
+      case '\n' => sb.append(raw"\n")
+      case '\t' => sb.append(raw"\t")
+      case c    => sb.append(c)
+    }
+    sb.toString
+  }
+
   override def toString: String =
-    s"""{"kind": "$kind", "value": "$lexeme", "line": $line, "column": $column}"""
+    s"""{"kind": "$kind", "value": "${escape(lexeme)}", "line": $line, "column": $column}"""
 }
