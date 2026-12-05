@@ -7,7 +7,6 @@
     "line": 1,
     "column": 1,
     "kind": "FuncDecl",
-    "returnType": "Int64",
     "elems": [
     {
       "line": 1,
@@ -22,30 +21,20 @@
       "elems": [
       {
         "line": 2,
+        "column": 24,
+        "kind": "Error",
+        "elems": []
+      },
+      {
+        "line": 3,
         "column": 5,
-        "kind": "Declare",
-        "mut": "val",
-        "type": "Int64",
+        "kind": "Return",
         "elems": [
         {
-          "line": 2,
-          "column": 9,
+          "line": 3,
+          "column": 12,
           "kind": "Ident",
           "elems": []
-        },
-        {
-          "line": 2,
-          "column": 20,
-          "kind": "Cast",
-          "type": "Int64",
-          "elems": [
-          {
-            "line": 2,
-            "column": 28,
-            "kind": "Error",
-            "elems": []
-          }
-          ]
         }
         ]
       }

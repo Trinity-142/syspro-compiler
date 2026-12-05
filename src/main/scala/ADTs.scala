@@ -3,17 +3,28 @@ trait Coords {
   def column: Int
 }
 
+enum Type {
+  case Int8, Int16, Int32, Int64, Bool, String, Void, AnyInt, Error
+  
+  def isInt: Boolean = this match {
+    case Int8 | Int16 | Int32 | Int64 | AnyInt => true
+    case _                                     => false
+  }
+}
+
 enum TopDecl(val startToken: Token) extends Coords {
   def line: Int = startToken.line
   def column: Int = startToken.column
 
   case FuncDecl(keyWord: Token.Def, 
                 ident: Token.Ident, 
-                params: List[Expr.Param], 
+                params: List[Expr.Param],
+                returnType: Type,
                 body: Stmt.Block)           extends TopDecl(keyWord)
   case ExternDecl(keyWord: Token.Extern, 
                   ident: Token.Ident, 
-                  params: List[Expr.Param]) extends TopDecl(keyWord)
+                  params: List[Expr.Param],
+                  returnType: Type)         extends TopDecl(keyWord)
   case ErrorDecl(token: Token)              extends TopDecl(token)
 }
 
@@ -21,8 +32,8 @@ enum Stmt(val startToken: Token) extends Coords {
   def line: Int = startToken.line
   def column: Int = startToken.column
 
-  case Return(keyWord: Token, expr: Expr)                                         extends Stmt(keyWord)
-  case Decl(keyWord: Token, ident: Token, value: Expr)                            extends Stmt(keyWord)
+  case Return(keyWord: Token, expr: Option[Expr])                                 extends Stmt(keyWord)
+  case Decl(keyWord: Token, ident: Token, tpe: Type, value: Expr)                 extends Stmt(keyWord)
   case Assign(ident: Token, assign: Token.Assign, value: Expr)                    extends Stmt(ident)
   case ExprStmt(expr: Expr)                                                       extends Stmt(expr.startToken)
   case If(keyWord: Token, cond: Expr, thenBranch: Stmt, elseBranch: Option[Stmt]) extends Stmt(keyWord)
@@ -40,11 +51,13 @@ enum Expr(val startToken: Token) extends Coords {
   case Binary(left: Expr, op: Token, right: Expr) extends Expr(op)
   case Unary(op: Token, expr: Expr)               extends Expr(op)
   case IntLiteral(value: Long, token: Token)      extends Expr(token)
+  case StringLiteral(value: String, token: Token) extends Expr(token)
   case BoolLiteral(value: Boolean, token: Token)  extends Expr(token)
   case Ident(ident: Token)                        extends Expr(ident)
-  case Param(ident: Token.Ident)                  extends Expr(ident)
+  case Param(ident: Token.Ident, tpe: Type)       extends Expr(ident)
   case Call(ident: Token.Ident, args: List[Expr]) extends Expr(ident)
   case ErrorExpr(token: Token)                    extends Expr(token)
+  case Cast(kw: Token.Cast, targetType: Type, expr: Expr) extends Expr(kw)
 }
 
 enum Token(val line: Int, val column: Int) extends Coords {

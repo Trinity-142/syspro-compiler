@@ -19,7 +19,6 @@
       "line": 1,
       "column": 20,
       "kind": "Param",
-      "type": "Int8",
       "elems": [
       {
         "line": 1,
@@ -50,7 +49,7 @@
       "elems": [
       {
         "line": 4,
-        "column": 12,
+        "column": 5,
         "kind": "Call",
         "elems": [
         {
