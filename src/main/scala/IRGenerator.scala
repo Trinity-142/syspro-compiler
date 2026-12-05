@@ -98,15 +98,15 @@ object IRGenerator {
   // ------------ TOP-LEVEL DECLARATIONS ------------
   
   private def codeGenDecl(decl: TopDecl): List[String] = decl match {
-    case TopDecl.ExternDecl(_, ident, params) =>
+    case TopDecl.ExternDecl(_, ident, params, _) =>
       val paramTypes = params.map(_ => "i64").mkString(", ")
       List(s"declare i64 @${ident.lexeme}($paramTypes)")
 
-    case TopDecl.FuncDecl(_, ident, params, body) =>
+    case TopDecl.FuncDecl(_, ident, params, _, body) =>
       val paramSig = params.map(p => s"i64 %${p.ident.lexeme}").mkString(", ")
 
       val funcAction: Codegen[Unit] = for {
-        _ <- params.traverse_ { case Expr.Param(pIdent) =>
+        _ <- params.traverse_ { case Expr.Param(pIdent, _) =>
           for {
             ptrReg <- getNextReg(pIdent.lexeme)
             _      <- emitInstr(s"  $ptrReg = alloca i64, align 8")
@@ -258,7 +258,7 @@ object IRGenerator {
   // ------------ STATEMENTS ------------
 
   private def genStmt(stmt: Stmt): Codegen[Unit] = stmt match {
-    case Stmt.Decl(_, ident, value) => for {
+    case Stmt.Decl(_, ident, _, value) => for {
       valReg <- genExpr(value)
       ptrReg <- getNextReg(ident.lexeme)
       _      <- emitInstr(s"  $ptrReg = alloca i64, align 8")
@@ -272,10 +272,11 @@ object IRGenerator {
       _      <- emitInstr(s"  store i64 $valReg, ptr $ptrReg, align 8")
     } yield ()
 
-    case Stmt.Return(_, expr) => for {
+    case Stmt.Return(_, Some(expr)) => for {
       valReg <- genExpr(expr)
       _      <- emitInstr(s"  ret i64 $valReg")
     } yield ()
+    case Stmt.Return(_, None) => ???
 
     case Stmt.ExprStmt(expr) =>
       genExpr(expr).void

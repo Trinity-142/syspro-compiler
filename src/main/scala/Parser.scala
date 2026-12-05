@@ -110,8 +110,15 @@ object Parser {
       loop(Nil)
   }
 
-  private def parseParams: ParseOrError[List[Expr.Param]] =
-    commaSeparatedUntilRparen(expect[Token.Ident]("parameter name").map(Expr.Param(_)))
+  private def parseParams: ParseOrError[List[Expr.Param]] = {
+    commaSeparatedUntilRparen(
+        for {
+        paramName <- expect[Token.Ident]("parameter name")
+        _         <- expect[Token.Colon]("':'")
+        paramType <- parseType
+      } yield Expr.Param(paramName, paramType)
+    )
+  }
 
   @tailrec
   private def syncStmt(tokens: List[Token]): List[Token] = tokens match {
@@ -127,6 +134,21 @@ object Parser {
     case _ :: tail => syncTopLevel(tail)
     case Nil => Nil
   }
+
+  private val valueType: PartialFunction[Token, Type] = {
+    case _: Token.Int8 => Type.Int8
+    case _: Token.Int16 => Type.Int16
+    case _: Token.Int32 => Type.Int32
+    case _: Token.Int64 => Type.Int64
+    case _: Token.Bool => Type.Bool
+    case _: Token.StrType => Type.String
+  }
+  
+  private def parseType: ParseOrError[Type] =
+    expect("type")(valueType)
+
+  private def parseReturnType: ParseOrError[Type] =
+    expect("return type")(valueType.orElse { case _: Token.Void => Type.Void })
 
   // ------------ ENTRY POINTS ------------
 
@@ -156,8 +178,10 @@ object Parser {
         _ <- expect[Token.Lparen]("'('")
         params <- parseParams
         _ <- expect[Token.Rparen]("')'")
+        _ <- expect[Token.Colon]("':'")
+        returnType <- parseReturnType
         body <- parseBlock
-      } yield TopDecl.FuncDecl(defKw, ident, params, body)).recoverToDecl
+      } yield TopDecl.FuncDecl(defKw, ident, params, returnType, body)).recoverToDecl
 
     case Some(_: Token.Extern) =>
       (for {
@@ -167,8 +191,10 @@ object Parser {
         _ <- expect[Token.Lparen]("'('")
         params <- parseParams
         _ <- expect[Token.Rparen]("')'")
+        _ <- expect[Token.Colon]("':'")
+        returnType <- parseReturnType
         _ <- expect[Token.Semi]("';'")
-      } yield TopDecl.ExternDecl(extKw, ident, params)).recoverToDecl
+      } yield TopDecl.ExternDecl(extKw, ident, params, returnType)).recoverToDecl
 
     case _ =>
       expect[TopDecl]("'def' or 'extern'")(PartialFunction.empty).recoverToDecl
@@ -201,18 +227,26 @@ object Parser {
     case Some(_: Token.Return) =>
       (for {
         kw <- expect[Token.Return]("'return'")
-        expr <- parseExpr(0)
-        _ <- expect[Token.Semi]("';'")
-      } yield Stmt.Return(kw, expr)).recoverToStmt
+        semiOpt <- expectOpt[Token.Semi]
+        exprOpt <- semiOpt match {
+          case Some(_) => pure(None)
+          case None => for {
+            expr <- parseExpr(0)
+            _    <- expect[Token.Semi]("';'")
+          } yield Some(expr)
+        }
+      } yield Stmt.Return(kw, exprOpt)).recoverToStmt
 
     case Some(_: (Token.Val | Token.Var)) =>
       (for {
         kw <- expect("declaration keyword") { case k: (Token.Val | Token.Var) => k }
         ident <- expect[Token.Ident]("variable name")
+        _     <- expect[Token.Colon]("':'")
+        tpe   <- parseType
         _ <- expect[Token.Assign]("'=' after declaration")
         expr <- parseExpr(0)
         _ <- expect[Token.Semi]("';'")
-      } yield Stmt.Decl(kw, ident, expr)).recoverToStmt
+      } yield Stmt.Decl(kw, ident, tpe, expr)).recoverToStmt
 
     case Some(_: Token.If) =>
       (for {
@@ -246,8 +280,8 @@ object Parser {
       parseBlock.recoverToStmt
 
     // Case for Assign or ExprStmt
-    case Some(_: (Token.IntTok | Token.Ident | Token.Minus | Token.Lparen |
-      Token.True | Token.False | Token.Not)) => (for {
+    case Some(_: (Token.IntTok | Token.StrTok | Token.Ident | Token.Minus | Token.Lparen |
+      Token.True | Token.False | Token.Not | Token.Cast)) => (for {
       lhs <- parseExpr(0)
       stmt <- lhs match {
         case Expr.Ident(ident) => expectOpt[Token.Assign].flatMap {
@@ -288,6 +322,9 @@ object Parser {
     case Some(_: Token.IntTok) =>
       expect[Token.IntTok]("integer literal").map(int => Expr.IntLiteral(int.value.toLong, int)).recoverToExpr
 
+    case Some(_: Token.StrTok) =>
+      expect[Token.StrTok]("string literal").map(str => Expr.StringLiteral(str.value, str)).recoverToExpr
+
     case Some(_: Token.True) =>
       expect[Token.True]("'true'").map(Expr.BoolLiteral(true, _)).recoverToExpr
 
@@ -314,6 +351,17 @@ object Parser {
         op <- expect("unary operator") { case u: (Token.Minus | Token.Not) => u }
         expr <- parseUnary
       } yield Expr.Unary(op, expr)).recoverToExpr
+
+    case Some(_: Token.Cast) =>
+      (for {
+        kw         <- expect[Token.Cast]("'cast'")
+        _          <- expect[Token.Lt]("'<'")
+        targetType <- parseType
+        _          <- expect[Token.Gt]("'>'")
+        _          <- expect[Token.Lparen]("'('")
+        expr       <- parseExpr(0)
+        _          <- expect[Token.Rparen]("')'")
+      } yield Expr.Cast(kw, targetType, expr)).recoverToExpr
 
     case Some(_: Token.Lparen) =>
       parseParenExpr

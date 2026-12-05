@@ -80,7 +80,7 @@ object REPL {
         Right((nextState, None))
 
       case Some(Stmt.ExprStmt(expr)) =>
-        val retStmt = Stmt.Return(Token.Return(expr.line, expr.column), expr)
+        val retStmt = Stmt.Return(Token.Return(expr.line, expr.column), Some(expr))
         runLli(nextHistory :+ retStmt).map(out => (nextState, Some(out)))
 
       case Some(ret: Stmt.Return) =>
@@ -105,6 +105,7 @@ object REPL {
       Token.Def(1, 1),
       Token.Ident("main", 1, 1),
       Nil,
+      Type.Int64,
       Stmt.Block(Token.Lbrace(1, 1), stmts)
     )
     val llvmIR = IRGenerator.codeGenProgram(List(main))
