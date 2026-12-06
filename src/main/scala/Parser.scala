@@ -91,7 +91,7 @@ object Parser {
   private def expectOpt[T <: Token : ClassTag]: ParseOrError[Option[T]] = EitherT.liftF(State { state =>
     state.tokens match {
       case (head: T) :: tail => (state.next(tail), Some(head))
-      case _ => (state, None)
+      case _                 => (state, None)
     }
   })
 
@@ -103,7 +103,7 @@ object Parser {
         commaOpt <- expectOpt[Token.Comma]
         res <- commaOpt match {
           case Some(_) => loop(item :: acc)
-          case None => pure((item :: acc).reverse)
+          case None    => pure((item :: acc).reverse)
         }
       } yield res
 
@@ -136,11 +136,11 @@ object Parser {
   }
 
   private val valueType: PartialFunction[Token, Type] = {
-    case _: Token.Int8 => Type.Int8
-    case _: Token.Int16 => Type.Int16
-    case _: Token.Int32 => Type.Int32
-    case _: Token.Int64 => Type.Int64
-    case _: Token.Bool => Type.Bool
+    case _: Token.Int8    => Type.Int8
+    case _: Token.Int16   => Type.Int16
+    case _: Token.Int32   => Type.Int32
+    case _: Token.Int64   => Type.Int64
+    case _: Token.Bool    => Type.Bool
     case _: Token.StrType => Type.String
   }
   
@@ -173,27 +173,27 @@ object Parser {
   private def parseDecl: ParseOrError[TopDecl] = peek.flatMap {
     case Some(_: Token.Def) =>
       (for {
-        defKw <- expect[Token.Def]("'def'")
-        ident <- expect[Token.Ident]("function name")
-        _ <- expect[Token.Lparen]("'('")
+        defKw  <- expect[Token.Def]("'def'")
+        ident  <- expect[Token.Ident]("function name")
+        _      <- expect[Token.Lparen]("'('")
         params <- parseParams
-        _ <- expect[Token.Rparen]("')'")
-        _ <- expect[Token.Colon]("':'")
+        _      <- expect[Token.Rparen]("')'")
+        _      <- expect[Token.Colon]("':'")
         returnType <- parseReturnType
-        body <- parseBlock
+        body       <- parseBlock
       } yield TopDecl.FuncDecl(defKw, ident, params, returnType, body)).recoverToDecl
 
     case Some(_: Token.Extern) =>
       (for {
-        extKw <- expect[Token.Extern]("'extern'")
-        _ <- expect[Token.Def]("'def'")
-        ident <- expect[Token.Ident]("function name")
-        _ <- expect[Token.Lparen]("'('")
+        extKw  <- expect[Token.Extern]("'extern'")
+        _      <- expect[Token.Def]("'def'")
+        ident  <- expect[Token.Ident]("function name")
+        _      <- expect[Token.Lparen]("'('")
         params <- parseParams
-        _ <- expect[Token.Rparen]("')'")
-        _ <- expect[Token.Colon]("':'")
+        _      <- expect[Token.Rparen]("')'")
+        _      <- expect[Token.Colon]("':'")
         returnType <- parseReturnType
-        _ <- expect[Token.Semi]("';'")
+        _          <- expect[Token.Semi]("';'")
       } yield TopDecl.ExternDecl(extKw, ident, params, returnType)).recoverToDecl
 
     case _ =>
@@ -219,14 +219,14 @@ object Parser {
 
     for {
       lbrace <- expect[Token.Lbrace]("'{'")
-      stmts <- loop()
+      stmts  <- loop()
     } yield Stmt.Block(lbrace, stmts)
   }
 
   private def parseStmt: ParseOrError[Stmt] = peek.flatMap {
     case Some(_: Token.Return) =>
       (for {
-        kw <- expect[Token.Return]("'return'")
+        kw      <- expect[Token.Return]("'return'")
         semiOpt <- expectOpt[Token.Semi]
         exprOpt <- semiOpt match {
           case Some(_) => pure(None)
@@ -239,27 +239,27 @@ object Parser {
 
     case Some(_: (Token.Val | Token.Var)) =>
       (for {
-        kw <- expect("declaration keyword") { case k: (Token.Val | Token.Var) => k }
+        kw    <- expect("declaration keyword") { case k: (Token.Val | Token.Var) => k }
         ident <- expect[Token.Ident]("variable name")
         _     <- expect[Token.Colon]("':'")
         tpe   <- parseType
-        _ <- expect[Token.Assign]("'=' after declaration")
-        expr <- parseExpr(0)
-        _ <- expect[Token.Semi]("';'")
+        _     <- expect[Token.Assign]("'=' after declaration")
+        expr  <- parseExpr(0)
+        _     <- expect[Token.Semi]("';'")
       } yield Stmt.Decl(kw, ident, tpe, expr)).recoverToStmt
 
     case Some(_: Token.If) =>
       (for {
-        kw <- expect[Token.If]("'if'")
-        cond <- parseParenExpr
+        kw         <- expect[Token.If]("'if'")
+        cond       <- parseParenExpr
         thenBranch <- parseStmt
-        elseOpt <- expectOpt[Token.Else]
+        elseOpt    <- expectOpt[Token.Else]
         elseBranch <- elseOpt.traverse(_ => parseStmt)
       } yield Stmt.If(kw, cond, thenBranch, elseBranch)).recoverToStmt
 
     case Some(_: Token.While) =>
       (for {
-        kw <- expect[Token.While]("'while'")
+        kw   <- expect[Token.While]("'while'")
         cond <- parseParenExpr
         body <- parseStmt
       } yield Stmt.While(kw, cond, body)).recoverToStmt
@@ -267,13 +267,13 @@ object Parser {
     case Some(_: Token.Break) =>
       (for {
         kw <- expect[Token.Break]("'break'")
-        _ <- expect[Token.Semi]("';'")
+        _  <- expect[Token.Semi]("';'")
       } yield Stmt.Break(kw)).recoverToStmt
 
     case Some(_: Token.Continue) =>
       (for {
         kw <- expect[Token.Continue]("'continue'")
-        _ <- expect[Token.Semi]("';'")
+        _  <- expect[Token.Semi]("';'")
       } yield Stmt.Continue(kw)).recoverToStmt
 
     case Some(_: Token.Lbrace) =>
@@ -308,7 +308,7 @@ object Parser {
       case Some(op) if getPrec(op) > 0 && getPrec(op) >= minPrec =>
         for {
           _ <- modifyState(s => s.next(s.tokens.tail))
-          rhs <- parseExpr(getPrec(op) + 1)
+          rhs  <- parseExpr(getPrec(op) + 1)
           next <- climb(Expr.Binary(lhs, op, rhs))
         } yield next
       case _ =>
@@ -333,13 +333,13 @@ object Parser {
 
     case Some(_: Token.Ident) =>
       (for {
-        ident <- expect[Token.Ident]("identifier")
+        ident  <- expect[Token.Ident]("identifier")
         lparen <- expectOpt[Token.Lparen]
         expr <- lparen match {
           case Some(_) =>
             for {
               args <- commaSeparatedUntilRparen(parseExpr(0))
-              _ <- expect[Token.Rparen]("')'")
+              _    <- expect[Token.Rparen]("')'")
             } yield Expr.Call(ident, args)
           case None =>
             pure(Expr.Ident(ident))
@@ -372,18 +372,19 @@ object Parser {
 
   private def parseParenExpr: ParseOrError[Expr] =
     (for {
-      _ <- expect[Token.Lparen]("'('")
+      _    <- expect[Token.Lparen]("'('")
       expr <- parseExpr(0)
-      _ <- expect[Token.Rparen]("')'")
+      _    <- expect[Token.Rparen]("')'")
     } yield expr).recoverToExpr
 
   private def getPrec(token: Token): Int = token match {
-    case _: Token.Mult | _: Token.Div => 60
+    case _: Token.Mult | _: Token.Div   => 60
     case _: Token.Plus | _: Token.Minus => 55
-    case _: Token.Lt | _: Token.Gt | _: Token.Le | _: Token.Ge => 50
-    case _: Token.Eq | _: Token.Ne => 45
-    case _: Token.And => 40
-    case _: Token.Or => 35
-    case _ => 0
+    case _: Token.Lt | _: Token.Gt |
+         _: Token.Le | _: Token.Ge      => 50
+    case _: Token.Eq | _: Token.Ne      => 45
+    case _: Token.And                   => 40
+    case _: Token.Or                    => 35
+    case _                              => 0
   }
 }
