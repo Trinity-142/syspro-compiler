@@ -1,4 +1,3 @@
-import Stmt.ExprStmt
 import Token.ErrorTok
 
 import java.io.ByteArrayInputStream
@@ -31,15 +30,13 @@ object REPL {
     }
   }
 
-  private def eval(str: String, state: ReplState): Either[List[String], (ReplState, Option[String])] = {
-    for {
-      tokens            <- lexLine(str, state.lineNumber)
-      ast               <- parseLine(tokens)
-      reachableAst       = fromASTheadToReturn(ast)
-      _                 <- analyzeLine(state.historyStmts, reachableAst)
-      result            <- execute(reachableAst, state)
-    } yield result
-  }
+  private def eval(str: String, state: ReplState): Either[List[String], (ReplState, Option[String])] = for {
+    tokens       <- lexLine(str, state.lineNumber)
+    ast          <- parseLine(tokens)
+    reachableAst  = fromASTheadToReturn(ast)
+    typedAst     <- AstAnalyzer.analyzeStmts(state.historyStmts ++ reachableAst)
+    result       <- execute(reachableAst, typedAst, state)
+  } yield result
 
   private def lexLine(str: String, lineNumber: Int): Either[List[String], List[Token]] = {
     val tokens = Lexer.lexing(LazyList.from(str), lineNumber, 1, tokens = Nil)
@@ -53,21 +50,16 @@ object REPL {
     val (stmts, errors) = Parser.parseStmts(tokens)
     Either.cond(errors.isEmpty, stmts, errors)
   }
-  
-  private def analyzeLine(history: List[Stmt], newStmts: List[Stmt]): Either[List[String], Unit] = {
-    val errors = AstAnalyzer.analyzeStmts(history ++ newStmts)
-    Either.cond(errors.isEmpty, (), errors)
-  }
 
   private def fromASTheadToReturn(ast: List[Stmt]): List[Stmt] = {
     val (beforeReturn, fromReturn) = ast.span {
       case _: Stmt.Return => false
-      case _ => true
+      case _              => true
     }
     beforeReturn ++ fromReturn.headOption
   }
 
-  private def execute(ast: List[Stmt], state: ReplState): Either[List[String], (ReplState, Option[String])] = {
+  private def execute(ast: List[Stmt], typedAll: List[TypedStmt], state: ReplState): Either[List[String], (ReplState, Option[String])] = {
     val newStmts = ast.filter {
       case _: Stmt.Decl | _: Stmt.Assign => true
       case _                             => false
@@ -76,6 +68,9 @@ object REPL {
     val nextState   = state.copy(historyStmts = nextHistory, lineNumber = state.lineNumber + 1)
 
     ast.lastOption match {
+      case _ => ???
+    }
+      /*
       case None =>
         Right((nextState, None))
 
@@ -98,15 +93,15 @@ object REPL {
       case Some(Stmt.Continue(_)) => ???
       case Some(Stmt.Block(_, _)) => ???
     }
+    */
   }
 
-  private def runLli(stmts: List[Stmt]): Either[List[String], String] = {
-    val main = TopDecl.FuncDecl(
-      Token.Def(1, 1),
-      Token.Ident("main", 1, 1),
+  private def runLli(stmts: List[TypedStmt]): Either[List[String], String] = {
+    val main = TypedTopDecl.FuncDecl(
+      "main",
       Nil,
       Type.Int64,
-      Stmt.Block(Token.Lbrace(1, 1), stmts)
+      stmts
     )
     val llvmIR = IRGenerator.codeGenProgram(List(main))
 
