@@ -85,48 +85,41 @@
         {
           "line": 4,
           "column": 19,
-          "kind": "Block",
+          "kind": "Return",
           "elems": [
           {
-            "line": 5,
-            "column": 9,
-            "kind": "Return",
-            "elems": [
-            {
-              "line": 5,
-              "column": 16,
-              "kind": "BoolLiteral",
-              "elems": []
-            }
-            ]
+            "line": 4,
+            "column": 26,
+            "kind": "BoolLiteral",
+            "elems": []
           }
           ]
         }
         ]
       },
       {
-        "line": 7,
+        "line": 5,
         "column": 5,
         "kind": "If",
         "elems": [
         {
-          "line": 7,
+          "line": 5,
           "column": 17,
           "kind": "BinOp",
           "elems": [
           {
-            "line": 7,
+            "line": 5,
             "column": 13,
             "kind": "BinOp",
             "elems": [
             {
-              "line": 7,
+              "line": 5,
               "column": 9,
               "kind": "Ident",
               "elems": []
             },
             {
-              "line": 7,
+              "line": 5,
               "column": 15,
               "kind": "IntLiteral",
               "elems": []
@@ -134,23 +127,23 @@
             ]
           },
           {
-            "line": 7,
+            "line": 5,
             "column": 28,
             "kind": "BinOp",
             "elems": [
             {
-              "line": 7,
+              "line": 5,
               "column": 24,
               "kind": "BinOp",
               "elems": [
               {
-                "line": 7,
+                "line": 5,
                 "column": 20,
                 "kind": "Ident",
                 "elems": []
               },
               {
-                "line": 7,
+                "line": 5,
                 "column": 26,
                 "kind": "IntLiteral",
                 "elems": []
@@ -158,7 +151,7 @@
               ]
             },
             {
-              "line": 7,
+              "line": 5,
               "column": 31,
               "kind": "IntLiteral",
               "elems": []
@@ -168,40 +161,33 @@
           ]
         },
         {
-          "line": 7,
+          "line": 5,
           "column": 34,
-          "kind": "Block",
+          "kind": "Return",
           "elems": [
           {
-            "line": 8,
-            "column": 9,
-            "kind": "Return",
-            "elems": [
-            {
-              "line": 8,
-              "column": 16,
-              "kind": "BoolLiteral",
-              "elems": []
-            }
-            ]
+            "line": 5,
+            "column": 41,
+            "kind": "BoolLiteral",
+            "elems": []
           }
           ]
         }
         ]
       },
       {
-        "line": 11,
+        "line": 7,
         "column": 5,
         "kind": "Declare",
         "elems": [
         {
-          "line": 11,
+          "line": 7,
           "column": 9,
           "kind": "Ident",
           "elems": []
         },
         {
-          "line": 11,
+          "line": 7,
           "column": 20,
           "kind": "IntLiteral",
           "elems": []
@@ -209,28 +195,28 @@
         ]
       },
       {
-        "line": 12,
+        "line": 8,
         "column": 5,
         "kind": "While",
         "elems": [
         {
-          "line": 12,
+          "line": 8,
           "column": 18,
           "kind": "BinOp",
           "elems": [
           {
-            "line": 12,
+            "line": 8,
             "column": 14,
             "kind": "BinOp",
             "elems": [
             {
-              "line": 12,
+              "line": 8,
               "column": 12,
               "kind": "Ident",
               "elems": []
             },
             {
-              "line": 12,
+              "line": 8,
               "column": 16,
               "kind": "Ident",
               "elems": []
@@ -238,7 +224,7 @@
             ]
           },
           {
-            "line": 12,
+            "line": 8,
             "column": 21,
             "kind": "Ident",
             "elems": []
@@ -246,33 +232,33 @@
           ]
         },
         {
-          "line": 12,
+          "line": 8,
           "column": 26,
           "kind": "Block",
           "elems": [
           {
-            "line": 13,
+            "line": 9,
             "column": 9,
             "kind": "If",
             "elems": [
             {
-              "line": 13,
+              "line": 9,
               "column": 21,
               "kind": "BinOp",
               "elems": [
               {
-                "line": 13,
+                "line": 9,
                 "column": 17,
                 "kind": "BinOp",
                 "elems": [
                 {
-                  "line": 13,
+                  "line": 9,
                   "column": 13,
                   "kind": "Ident",
                   "elems": []
                 },
                 {
-                  "line": 13,
+                  "line": 9,
                   "column": 19,
                   "kind": "Ident",
                   "elems": []
@@ -280,7 +266,7 @@
                 ]
               },
               {
-                "line": 13,
+                "line": 9,
                 "column": 24,
                 "kind": "IntLiteral",
                 "elems": []
@@ -288,51 +274,44 @@
               ]
             },
             {
-              "line": 13,
+              "line": 9,
               "column": 27,
-              "kind": "Block",
+              "kind": "Return",
               "elems": [
               {
-                "line": 14,
-                "column": 13,
-                "kind": "Return",
-                "elems": [
-                {
-                  "line": 14,
-                  "column": 20,
-                  "kind": "BoolLiteral",
-                  "elems": []
-                }
-                ]
+                "line": 9,
+                "column": 34,
+                "kind": "BoolLiteral",
+                "elems": []
               }
               ]
             }
             ]
           },
           {
-            "line": 16,
+            "line": 10,
             "column": 11,
             "kind": "Assign",
             "elems": [
             {
-              "line": 16,
+              "line": 10,
               "column": 9,
               "kind": "Ident",
               "elems": []
             },
             {
-              "line": 16,
+              "line": 10,
               "column": 15,
               "kind": "BinOp",
               "elems": [
               {
-                "line": 16,
+                "line": 10,
                 "column": 13,
                 "kind": "Ident",
                 "elems": []
               },
               {
-                "line": 16,
+                "line": 10,
                 "column": 17,
                 "kind": "IntLiteral",
                 "elems": []
@@ -346,12 +325,12 @@
         ]
       },
       {
-        "line": 18,
+        "line": 12,
         "column": 5,
         "kind": "Return",
         "elems": [
         {
-          "line": 18,
+          "line": 12,
           "column": 12,
           "kind": "BoolLiteral",
           "elems": []
@@ -363,23 +342,23 @@
     ]
   },
   {
-    "line": 21,
+    "line": 15,
     "column": 1,
     "kind": "FuncDecl",
     "elems": [
     {
-      "line": 21,
+      "line": 15,
       "column": 5,
       "kind": "Ident",
       "elems": []
     },
     {
-      "line": 21,
+      "line": 15,
       "column": 15,
       "kind": "Param",
       "elems": [
       {
-        "line": 21,
+        "line": 15,
         "column": 15,
         "kind": "Ident",
         "elems": []
@@ -387,28 +366,28 @@
       ]
     },
     {
-      "line": 21,
+      "line": 15,
       "column": 32,
       "kind": "Block",
       "elems": [
       {
-        "line": 22,
+        "line": 16,
         "column": 5,
         "kind": "If",
         "elems": [
         {
-          "line": 22,
+          "line": 16,
           "column": 11,
           "kind": "BinOp",
           "elems": [
           {
-            "line": 22,
+            "line": 16,
             "column": 9,
             "kind": "Ident",
             "elems": []
           },
           {
-            "line": 22,
+            "line": 16,
             "column": 13,
             "kind": "IntLiteral",
             "elems": []
@@ -416,27 +395,20 @@
           ]
         },
         {
-          "line": 22,
+          "line": 16,
           "column": 16,
-          "kind": "Block",
+          "kind": "Return",
           "elems": [
           {
-            "line": 23,
-            "column": 9,
-            "kind": "Return",
+            "line": 16,
+            "column": 23,
+            "kind": "Unary",
             "elems": [
             {
-              "line": 23,
-              "column": 16,
-              "kind": "Unary",
-              "elems": [
-              {
-                "line": 23,
-                "column": 17,
-                "kind": "IntLiteral",
-                "elems": []
-              }
-              ]
+              "line": 16,
+              "column": 24,
+              "kind": "IntLiteral",
+              "elems": []
             }
             ]
           }
@@ -445,18 +417,18 @@
         ]
       },
       {
-        "line": 26,
+        "line": 18,
         "column": 5,
         "kind": "Declare",
         "elems": [
         {
-          "line": 26,
+          "line": 18,
           "column": 9,
           "kind": "Ident",
           "elems": []
         },
         {
-          "line": 26,
+          "line": 18,
           "column": 20,
           "kind": "IntLiteral",
           "elems": []
@@ -464,18 +436,18 @@
         ]
       },
       {
-        "line": 27,
+        "line": 19,
         "column": 5,
         "kind": "Declare",
         "elems": [
         {
-          "line": 27,
+          "line": 19,
           "column": 9,
           "kind": "Ident",
           "elems": []
         },
         {
-          "line": 27,
+          "line": 19,
           "column": 22,
           "kind": "IntLiteral",
           "elems": []
@@ -483,23 +455,23 @@
         ]
       },
       {
-        "line": 28,
+        "line": 20,
         "column": 5,
         "kind": "While",
         "elems": [
         {
-          "line": 28,
+          "line": 20,
           "column": 14,
           "kind": "BinOp",
           "elems": [
           {
-            "line": 28,
+            "line": 20,
             "column": 12,
             "kind": "Ident",
             "elems": []
           },
           {
-            "line": 28,
+            "line": 20,
             "column": 16,
             "kind": "Ident",
             "elems": []
@@ -507,34 +479,34 @@
           ]
         },
         {
-          "line": 28,
+          "line": 20,
           "column": 19,
           "kind": "Block",
           "elems": [
           {
-            "line": 29,
+            "line": 21,
             "column": 13,
             "kind": "Assign",
             "elems": [
             {
-              "line": 29,
+              "line": 21,
               "column": 9,
               "kind": "Ident",
               "elems": []
             },
             {
-              "line": 29,
+              "line": 21,
               "column": 19,
               "kind": "BinOp",
               "elems": [
               {
-                "line": 29,
+                "line": 21,
                 "column": 15,
                 "kind": "Ident",
                 "elems": []
               },
               {
-                "line": 29,
+                "line": 21,
                 "column": 21,
                 "kind": "IntLiteral",
                 "elems": []
@@ -544,23 +516,23 @@
             ]
           },
           {
-            "line": 30,
+            "line": 22,
             "column": 9,
             "kind": "If",
             "elems": [
             {
-              "line": 30,
+              "line": 22,
               "column": 13,
               "kind": "Call",
               "elems": [
               {
-                "line": 30,
+                "line": 22,
                 "column": 13,
                 "kind": "Ident",
                 "elems": []
               },
               {
-                "line": 30,
+                "line": 22,
                 "column": 22,
                 "kind": "Ident",
                 "elems": []
@@ -568,34 +540,34 @@
               ]
             },
             {
-              "line": 30,
+              "line": 22,
               "column": 28,
               "kind": "Block",
               "elems": [
               {
-                "line": 31,
+                "line": 23,
                 "column": 15,
                 "kind": "Assign",
                 "elems": [
                 {
-                  "line": 31,
+                  "line": 23,
                   "column": 13,
                   "kind": "Ident",
                   "elems": []
                 },
                 {
-                  "line": 31,
+                  "line": 23,
                   "column": 19,
                   "kind": "BinOp",
                   "elems": [
                   {
-                    "line": 31,
+                    "line": 23,
                     "column": 17,
                     "kind": "Ident",
                     "elems": []
                   },
                   {
-                    "line": 31,
+                    "line": 23,
                     "column": 21,
                     "kind": "IntLiteral",
                     "elems": []
@@ -613,12 +585,12 @@
         ]
       },
       {
-        "line": 34,
+        "line": 26,
         "column": 5,
         "kind": "Return",
         "elems": [
         {
-          "line": 34,
+          "line": 26,
           "column": 12,
           "kind": "Ident",
           "elems": []
@@ -630,34 +602,34 @@
     ]
   },
   {
-    "line": 37,
+    "line": 29,
     "column": 1,
     "kind": "FuncDecl",
     "elems": [
     {
-      "line": 37,
+      "line": 29,
       "column": 5,
       "kind": "Ident",
       "elems": []
     },
     {
-      "line": 37,
+      "line": 29,
       "column": 19,
       "kind": "Block",
       "elems": [
       {
-        "line": 38,
+        "line": 30,
         "column": 5,
         "kind": "Declare",
         "elems": [
         {
-          "line": 38,
+          "line": 30,
           "column": 9,
           "kind": "Ident",
           "elems": []
         },
         {
-          "line": 38,
+          "line": 30,
           "column": 20,
           "kind": "IntLiteral",
           "elems": []
@@ -665,29 +637,29 @@
         ]
       },
       {
-        "line": 39,
+        "line": 31,
         "column": 5,
         "kind": "Declare",
         "elems": [
         {
-          "line": 39,
+          "line": 31,
           "column": 9,
           "kind": "Ident",
           "elems": []
         },
         {
-          "line": 39,
+          "line": 31,
           "column": 20,
           "kind": "Call",
           "elems": [
           {
-            "line": 39,
+            "line": 31,
             "column": 20,
             "kind": "Ident",
             "elems": []
           },
           {
-            "line": 39,
+            "line": 31,
             "column": 30,
             "kind": "Ident",
             "elems": []
@@ -697,18 +669,18 @@
         ]
       },
       {
-        "line": 40,
+        "line": 32,
         "column": 5,
         "kind": "Call",
         "elems": [
         {
-          "line": 40,
+          "line": 32,
           "column": 5,
           "kind": "Ident",
           "elems": []
         },
         {
-          "line": 40,
+          "line": 32,
           "column": 17,
           "kind": "Ident",
           "elems": []
@@ -716,12 +688,12 @@
         ]
       },
       {
-        "line": 41,
+        "line": 33,
         "column": 5,
         "kind": "Return",
         "elems": [
         {
-          "line": 41,
+          "line": 33,
           "column": 12,
           "kind": "IntLiteral",
           "elems": []
