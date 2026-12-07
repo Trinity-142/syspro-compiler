@@ -378,7 +378,8 @@ object Parser {
     } yield expr).recoverToExpr
 
   private def getPrec(token: Token): Int = token match {
-    case _: Token.Mult | _: Token.Div   => 60
+    case _: Token.Mult | _: Token.Div |
+         _: Token.Mod                   => 60
     case _: Token.Plus | _: Token.Minus => 55
     case _: Token.Lt | _: Token.Gt |
          _: Token.Le | _: Token.Ge      => 50

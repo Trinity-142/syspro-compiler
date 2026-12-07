@@ -262,7 +262,7 @@ object AstAnalyzer {
       r <- analyzeExpr(right)
       hasErr = l.tpe == Type.Error || r.tpe == Type.Error
       res <- op match {
-        case _: (Token.Plus | Token.Minus | Token.Mult | Token.Div) =>
+        case _: (Token.Plus | Token.Minus | Token.Mult | Token.Div | Token.Mod) =>
           if (hasErr) State.pure(TypedExpr.Binary(l, op, r, Type.Error))
           else unify(l.tpe, r.tpe).filter(_.isInt) match {
             case Some(t) =>

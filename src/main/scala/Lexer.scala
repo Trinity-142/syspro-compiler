@@ -41,6 +41,7 @@ object Lexer {
     '-' -> Token.Minus.apply,
     '*' -> Token.Mult.apply,
     '/' -> Token.Div.apply,
+    '%' -> Token.Mod.apply,
     '(' -> Token.Lparen.apply,
     ')' -> Token.Rparen.apply,
     '{' -> Token.Lbrace.apply,

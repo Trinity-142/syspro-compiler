@@ -224,12 +224,13 @@ object IRGenerator {
       res <- tryFoldConstants(lhs, op, rhs, left.tpe) match {
         case Some(folded) => pure(folded)
         case None => op match {
-          case _: (Token.Plus | Token.Minus | Token.Mult | Token.Div) =>
+          case _: (Token.Plus | Token.Minus | Token.Mult | Token.Div | Token.Mod) =>
             val irOp = op match {
               case _: Token.Plus  => "add"
               case _: Token.Minus => "sub"
               case _: Token.Div   => "sdiv"
               case _: Token.Mult  => "mul"
+              case _: Token.Mod   => "srem"
               case _              => ???
             }
             for {
@@ -453,6 +454,7 @@ object IRGenerator {
             case _: Token.Minus => Some(truncInt(x - y, tpe).toString)
             case _: Token.Mult => Some(truncInt(x * y, tpe).toString)
             case _: Token.Div => Try(truncInt(x / y, tpe)).map(_.toString).toOption
+            case _: Token.Mod => Try(truncInt(x % y, tpe)).map(_.toString).toOption
             case _: Token.Eq => Some(if (x == y) "true" else "false")
             case _: Token.Ne => Some(if (x != y) "true" else "false")
             case _: Token.Lt => Some(if (x < y) "true" else "false")

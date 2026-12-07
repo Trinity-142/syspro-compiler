@@ -72,6 +72,7 @@ enum Token(val line: Int, val column: Int) extends Coords {
   case Minus(l: Int, c: Int)    extends Token(l, c)
   case Mult(l: Int, c: Int)     extends Token(l, c)
   case Div(l: Int, c: Int)      extends Token(l, c)
+  case Mod(l: Int, c: Int)      extends Token(l, c)
   case Eq(l: Int, c: Int)       extends Token(l, c)
   case Ne(l: Int, c: Int)       extends Token(l, c)
   case Lt(l: Int, c: Int)       extends Token(l, c)
@@ -123,6 +124,7 @@ enum Token(val line: Int, val column: Int) extends Coords {
     case _: Minus        => "-"
     case _: Mult         => "*"
     case _: Div          => "/"
+    case _: Mod          => "%"
     case _: Eq           => "=="
     case _: Ne           => "!="
     case _: Lt           => "<"
@@ -172,6 +174,7 @@ enum Token(val line: Int, val column: Int) extends Coords {
     case _: Minus    => "MINUS"
     case _: Mult     => "MULT"
     case _: Div      => "DIV"
+    case _: Mod      => "MOD"
     case _: Eq       => "EQ"
     case _: Ne       => "NE"
     case _: Lt       => "LT"
