@@ -3,17 +3,28 @@ trait Coords {
   def column: Int
 }
 
+enum Type {
+  case Int8, Int16, Int32, Int64, Bool, String, Void, AnyInt, Error
+  
+  def isInt: Boolean = this match {
+    case Int8 | Int16 | Int32 | Int64 | AnyInt => true
+    case _                                     => false
+  }
+}
+
 enum TopDecl(val startToken: Token) extends Coords {
   def line: Int = startToken.line
   def column: Int = startToken.column
 
   case FuncDecl(keyWord: Token.Def, 
                 ident: Token.Ident, 
-                params: List[Expr.Param], 
+                params: List[Expr.Param],
+                returnType: Type,
                 body: Stmt.Block)           extends TopDecl(keyWord)
   case ExternDecl(keyWord: Token.Extern, 
                   ident: Token.Ident, 
-                  params: List[Expr.Param]) extends TopDecl(keyWord)
+                  params: List[Expr.Param],
+                  returnType: Type)         extends TopDecl(keyWord)
   case ErrorDecl(token: Token)              extends TopDecl(token)
 }
 
@@ -21,8 +32,8 @@ enum Stmt(val startToken: Token) extends Coords {
   def line: Int = startToken.line
   def column: Int = startToken.column
 
-  case Return(keyWord: Token, expr: Expr)                                         extends Stmt(keyWord)
-  case Decl(keyWord: Token, ident: Token, value: Expr)                            extends Stmt(keyWord)
+  case Return(keyWord: Token, expr: Option[Expr])                                 extends Stmt(keyWord)
+  case Decl(keyWord: Token, ident: Token, tpe: Type, value: Expr)                 extends Stmt(keyWord)
   case Assign(ident: Token, assign: Token.Assign, value: Expr)                    extends Stmt(ident)
   case ExprStmt(expr: Expr)                                                       extends Stmt(expr.startToken)
   case If(keyWord: Token, cond: Expr, thenBranch: Stmt, elseBranch: Option[Stmt]) extends Stmt(keyWord)
@@ -40,11 +51,13 @@ enum Expr(val startToken: Token) extends Coords {
   case Binary(left: Expr, op: Token, right: Expr) extends Expr(op)
   case Unary(op: Token, expr: Expr)               extends Expr(op)
   case IntLiteral(value: Long, token: Token)      extends Expr(token)
+  case StringLiteral(value: String, token: Token) extends Expr(token)
   case BoolLiteral(value: Boolean, token: Token)  extends Expr(token)
   case Ident(ident: Token)                        extends Expr(ident)
-  case Param(ident: Token.Ident)                  extends Expr(ident)
+  case Param(ident: Token.Ident, tpe: Type)       extends Expr(ident)
   case Call(ident: Token.Ident, args: List[Expr]) extends Expr(ident)
   case ErrorExpr(token: Token)                    extends Expr(token)
+  case Cast(kw: Token.Cast, targetType: Type, expr: Expr) extends Expr(kw)
 }
 
 enum Token(val line: Int, val column: Int) extends Coords {
@@ -59,6 +72,7 @@ enum Token(val line: Int, val column: Int) extends Coords {
   case Minus(l: Int, c: Int)    extends Token(l, c)
   case Mult(l: Int, c: Int)     extends Token(l, c)
   case Div(l: Int, c: Int)      extends Token(l, c)
+  case Mod(l: Int, c: Int)      extends Token(l, c)
   case Eq(l: Int, c: Int)       extends Token(l, c)
   case Ne(l: Int, c: Int)       extends Token(l, c)
   case Lt(l: Int, c: Int)       extends Token(l, c)
@@ -83,6 +97,17 @@ enum Token(val line: Int, val column: Int) extends Coords {
   case False(l: Int, c: Int)    extends Token(l, c)
   case Eof(l: Int, c: Int)      extends Token(l, c)
 
+  case Int8(l: Int, c: Int)     extends Token(l, c)
+  case Int16(l: Int, c: Int)    extends Token(l, c)
+  case Int32(l: Int, c: Int)    extends Token(l, c)
+  case Int64(l: Int, c: Int)    extends Token(l, c)
+  case Bool(l: Int, c: Int)     extends Token(l, c)
+  case StrType(l: Int, c: Int)  extends Token(l, c)
+  case Void(l: Int, c: Int)     extends Token(l, c)
+  case Cast(l: Int, c: Int)     extends Token(l, c)
+  case Colon(l: Int, c: Int)    extends Token(l, c)
+
+  case StrTok(value: String, l: Int, c: Int) extends Token(l, c)
   case Ident(value: String, l: Int, c: Int)  extends Token(l, c)
   case IntTok(value: String, l: Int, c: Int) extends Token(l, c)
   case ErrorTok(msg: String, l: Int, c: Int) extends Token(l, c)
@@ -99,6 +124,7 @@ enum Token(val line: Int, val column: Int) extends Coords {
     case _: Minus        => "-"
     case _: Mult         => "*"
     case _: Div          => "/"
+    case _: Mod          => "%"
     case _: Eq           => "=="
     case _: Ne           => "!="
     case _: Lt           => "<"
@@ -122,8 +148,18 @@ enum Token(val line: Int, val column: Int) extends Coords {
     case _: False        => "false"
     case Ident(v, _, _)  => v
     case IntTok(v, _, _) => v
-    case ErrorTok(msg, _, _) => msg
-    case _: Eof          => "EOF"
+    case Token.StrTok(v, _, _) => v
+    case ErrorTok(msg, _, _)   => msg
+    case Token.Int8(_, _)      => "Int8"
+    case Token.Int16(_, _)     =>  "Int16"
+    case Token.Int32(_, _)     =>  "Int32"
+    case Token.Int64(_, _)     =>  "Int64"
+    case Token.Bool(_, _)      =>  "Bool"
+    case Token.StrType(_, _)   => "String"
+    case Token.Void(_, _)      => "Void"
+    case Token.Cast(_, _)      =>  "cast"
+    case Token.Colon(_, _)     =>  ":"
+    case _: Eof                =>  "EOF"
   }
 
   def kind: String = this match {
@@ -138,6 +174,7 @@ enum Token(val line: Int, val column: Int) extends Coords {
     case _: Minus    => "MINUS"
     case _: Mult     => "MULT"
     case _: Div      => "DIV"
+    case _: Mod      => "MOD"
     case _: Eq       => "EQ"
     case _: Ne       => "NE"
     case _: Lt       => "LT"
@@ -162,9 +199,31 @@ enum Token(val line: Int, val column: Int) extends Coords {
     case _: Ident    => "IDENT"
     case _: IntTok   => "INT"
     case _: ErrorTok => "ERROR"
+    case _: Int8     => "INT8"
+    case _: Int16    => "INT16"
+     case _: Int32   => "INT32"
+    case _: Int64    => "INT64"
+    case _: Bool     => "BOOL"
+    case _: StrType  => "STRING"
+    case _: Void     => "VOID"
+    case _: Cast     => "CAST"
+    case _: Colon    => "COLON"
+    case _: StrTok   => "STR"
     case _: Eof      => "EOF"
   }
 
+  private def escape(s: String): String = {
+    val sb = new StringBuilder(s.length)
+    s.foreach {
+      case '\\' => sb.append(raw"\\")
+      case '"'  => sb.append('\\').append('"')
+      case '\n' => sb.append(raw"\n")
+      case '\t' => sb.append(raw"\t")
+      case c    => sb.append(c)
+    }
+    sb.toString
+  }
+
   override def toString: String =
-    s"""{"kind": "$kind", "value": "$lexeme", "line": $line, "column": $column}"""
+    s"""{"kind": "$kind", "value": "${escape(lexeme)}", "line": $line, "column": $column}"""
 }
