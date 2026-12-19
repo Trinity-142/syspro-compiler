@@ -1,3 +1,4 @@
+import TypedLValue.Var
 import cats.data.State
 import cats.syntax.all.*
 
@@ -76,8 +77,8 @@ object AstAnalyzer {
       modify(s => s.copy(functions = s.functions + (ident.lexeme -> signature)))
   } yield ()
 
-  private def registerParams(params: List[Expr.Param]): Analyzer[Unit] =
-    params.traverse_ { case Expr.Param(pIdent, tpe) =>
+  private def registerParams(params: List[Param]): Analyzer[Unit] =
+    params.traverse_ { case Param(pIdent, tpe) =>
       for {
         exists <- inspect(_.symbolTable.contains(pIdent.lexeme))
         _ <- if (exists)
@@ -147,7 +148,7 @@ object AstAnalyzer {
   // ------------ STATEMENTS ------------
 
   private def analyzeStmt(stmt: Stmt): Analyzer[TypedStmt] = stmt match {
-    case Stmt.Decl(keyWord, ident, tpe, value) => for {
+    case Stmt.Decl(keyWord, ident, tpe, Some(value)) => for {
       typedVal <- analyzeExpr(value)
       _        <- checkType(tpe, typedVal.tpe, value, s"type mismatch in declaration of '${ident.lexeme}'")
       exists   <- inspect(_.symbolTable.contains(ident.lexeme))
@@ -157,22 +158,24 @@ object AstAnalyzer {
       } else {
         addError(s"Semantic error at ${ident.line}:${ident.column}: '${ident.lexeme}' is already defined")
       }
-    } yield TypedStmt.Decl(ident.lexeme, tpe, resolveAnyInt(typedVal, tpe))
+    } yield TypedStmt.Decl(ident.lexeme, tpe, Some(resolveAnyInt(typedVal, tpe)))
+    case Stmt.Decl(_, _, _, None) => ???
 
-    case Stmt.Assign(ident, _, value) => for {
+    case Stmt.Assign(Expr.Ident(ident), _, value) => for {
       varInfo  <- inspect(_.symbolTable.get(ident.lexeme))
       typedVal <- analyzeExpr(value)
       res      <- varInfo match {
         case None =>
           addError(s"Semantic error at ${ident.line}:${ident.column}: '${ident.lexeme}' not found")
-          .as(TypedStmt.Assign(ident.lexeme, Type.Error, typedVal))
+          .as(TypedStmt.Assign(TypedLValue.Var(ident.lexeme, Type.Error), typedVal))
         case Some(info) => for {
           _ <- if (info.isMutable) noop
           else addError(s"Semantic error at ${ident.line}:${ident.column}: reassignment to val '${ident.lexeme}'")
           _ <- checkType(info.tpe, typedVal.tpe, value, s"type mismatch in assignment to '${ident.lexeme}'")
-        } yield TypedStmt.Assign(ident.lexeme, info.tpe, resolveAnyInt(typedVal, info.tpe))
+        } yield TypedStmt.Assign(TypedLValue.Var(ident.lexeme, info.tpe), resolveAnyInt(typedVal, info.tpe))
       }
     } yield res
+    case Stmt.Assign(_, _, _) => ???
 
     case Stmt.If(_, cond, thenBranch, elseBranch) => for {
       typedCond <- analyzeExpr(cond)
@@ -348,6 +351,6 @@ object AstAnalyzer {
     case Expr.IntLiteral(value, _)        => State.pure(TypedExpr.IntLiteral(value, Type.AnyInt))
     case Expr.StringLiteral(value, _)     => State.pure(TypedExpr.StringLiteral(value))
     case Expr.BoolLiteral(value, _)       => State.pure(TypedExpr.BoolLiteral(value))
-    case _: (Expr.Param | Expr.ErrorExpr) => State.pure(TypedExpr.IntLiteral(0, Type.Error))
+    case _: Expr.ErrorExpr => State.pure(TypedExpr.IntLiteral(0, Type.Error))
   }
 }

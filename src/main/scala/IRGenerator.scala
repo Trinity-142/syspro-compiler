@@ -363,7 +363,7 @@ object IRGenerator {
   // ------------ STATEMENTS ------------
 
   private def genStmt(stmt: TypedStmt): Codegen[Unit] = stmt match {
-    case TypedStmt.Decl(name, tpe, value) =>
+    case TypedStmt.Decl(name, tpe, Some(value)) =>
       val irTy = llvmType(tpe)
       val align = llvmAlign(tpe)
       for {
@@ -373,12 +373,14 @@ object IRGenerator {
         _ <- emitInstr(s"  store $irTy $valReg, ptr $ptrReg, align $align")
         _ <- addIdentPtr(name, ptrReg)
       } yield ()
+    case TypedStmt.Decl(_, _, None) => ???
 
-    case TypedStmt.Assign(name, tpe, value) => for {
+    case TypedStmt.Assign(TypedLValue.Var(name, tpe), value) => for {
       valReg <- genExpr(value)
       ptrReg <- getIdentPtr(name)
       _ <- emitInstr(s"  store ${llvmType(tpe)} $valReg, ptr $ptrReg, align ${llvmAlign(tpe)}")
     } yield ()
+    case TypedStmt.Assign(_, _) => ???
 
     case TypedStmt.Return(Some(expr)) => for {
       valReg <- genExpr(expr)
