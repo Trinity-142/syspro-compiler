@@ -1,74 +1,116 @@
 object AstSerializer {
-  private def exprToJson(expr: Expr): String = expr match {
+  private case class JsonNode(
+    line: Int,
+    column: Int,
+    kind: String,
+    elems: List[JsonNode] = Nil
+  )
+
+  private def identNode(ident: Token): JsonNode =
+    JsonNode(ident.line, ident.column, "Ident")
+
+  private def exprNode(expr: Expr): JsonNode = expr match {
     case Expr.Binary(left, op, right) =>
-      s"""{"line": ${op.line}, "column": ${op.column}, "kind": "BinOp", "elems": [${exprToJson(left)},${exprToJson(right)}]}"""
+      JsonNode(op.line, op.column, "BinOp", List(exprNode(left), exprNode(right)))
 
     case Expr.Unary(op, e) =>
-      s"""{"line": ${op.line}, "column": ${op.column}, "kind": "Unary", "elems": [${exprToJson(e)}]}"""
+      JsonNode(op.line, op.column, "Unary", List(exprNode(e)))
 
     case Expr.IntLiteral(_, token) =>
-      s"""{"line": ${token.line}, "column": ${token.column}, "kind": "IntLiteral", "elems": []}"""
+      JsonNode(token.line, token.column, "IntLiteral")
 
     case Expr.BoolLiteral(_, token) =>
-      s"""{"line": ${token.line}, "column": ${token.column}, "kind": "BoolLiteral", "elems": []}"""
+      JsonNode(token.line, token.column, "BoolLiteral")
 
     case Expr.Ident(token) =>
-      s"""{"line": ${token.line}, "column": ${token.column}, "kind": "Ident", "elems": []}"""
+      identNode(token)
+
+    case Expr.Param(ident) =>
+      identNode(ident)
+
+    case Expr.Call(ident, args) =>
+      JsonNode(ident.line, ident.column, "Call", identNode(ident) :: args.map(exprNode))
 
     case Expr.ErrorExpr(token) =>
-      s"""{"line": ${token.line}, "column": ${token.column}, "kind": "Error", "elems": []}"""
+      JsonNode(token.line, token.column, "Error")
   }
 
-  private def stmtToJson(stmt: Stmt): String = stmt match {
+  private def stmtNode(stmt: Stmt): JsonNode = stmt match {
     case Stmt.Decl(kw, ident, value) =>
-      val identJson = s"""{"line": ${ident.line}, "column": ${ident.column}, "kind": "Ident", "elems": []}"""
-      s"""{"line": ${kw.line}, "column": ${kw.column}, "kind": "Declare", "elems": [$identJson,${exprToJson(value)}]}"""
+      JsonNode(kw.line, kw.column, "Declare", List(identNode(ident), exprNode(value)))
 
     case Stmt.Return(kw, value) =>
-      s"""{"line": ${kw.line}, "column": ${kw.column}, "kind": "Return", "elems": [${exprToJson(value)}]}"""
+      JsonNode(kw.line, kw.column, "Return", List(exprNode(value)))
 
     case Stmt.Assign(ident, assign, value) =>
-      val identJson = s"""{"line": ${ident.line}, "column": ${ident.column}, "kind": "Ident", "elems": []}"""
-      s"""{"line": ${assign.line}, "column": ${assign.column}, "kind": "Assign", "elems": [$identJson,${exprToJson(value)}]}"""
+      JsonNode(assign.line, assign.column, "Assign", List(identNode(ident), exprNode(value)))
 
     case Stmt.If(kw, cond, thenBranch, elseBranch) =>
-      val elems = elseBranch match {
-        case Some(elseStmt) => s"${exprToJson(cond)},${stmtToJson(thenBranch)},${stmtToJson(elseStmt)}"
-        case None           => s"${exprToJson(cond)},${stmtToJson(thenBranch)}"
-      }
-      s"""{"line": ${kw.line}, "column": ${kw.column}, "kind": "If", "elems": [$elems]}"""
+      val elems = exprNode(cond) :: stmtNode(thenBranch) :: elseBranch.map(stmtNode).toList
+      JsonNode(kw.line, kw.column, "If", elems)
 
     case Stmt.While(kw, cond, body) =>
-      s"""{"line": ${kw.line}, "column": ${kw.column}, "kind": "While", "elems": [${exprToJson(cond)},${stmtToJson(body)}]}"""
+      JsonNode(kw.line, kw.column, "While", List(exprNode(cond), stmtNode(body)))
 
     case Stmt.Break(kw) =>
-      s"""{"line": ${kw.line}, "column": ${kw.column}, "kind": "Break", "elems": []}"""
+      JsonNode(kw.line, kw.column, "Break")
 
     case Stmt.Continue(kw) =>
-      s"""{"line": ${kw.line}, "column": ${kw.column}, "kind": "Continue", "elems": []}"""
+      JsonNode(kw.line, kw.column, "Continue")
 
     case Stmt.Block(lbrace, stmts) =>
-      val elems = stmts.map(stmtToJson).mkString(",")
-      s"""{"line": ${lbrace.line}, "column": ${lbrace.column}, "kind": "Block", "elems": [$elems]}"""
+      JsonNode(lbrace.line, lbrace.column, "Block", stmts.map(stmtNode))
 
     case Stmt.ExprStmt(expr) =>
-      exprToJson(expr)
+      exprNode(expr)
 
     case Stmt.ErrorStmt(token) =>
-      s"""{"line": ${token.line}, "column": ${token.column}, "kind": "Error", "elems": []}"""
+      JsonNode(token.line, token.column, "Error")
   }
 
-  def toJson(stmts: List[Stmt]): String = {
-    val (line, col) = ((stmt: Stmt) => (stmt.line, stmt.column))(stmts.head)
-    val elemsJson = stmts.map(stmtToJson).mkString(",\n")
+  private def topDeclNode(decl: TopDecl): JsonNode = decl match {
+    case TopDecl.FuncDecl(kw, ident, params, body) =>
+      val elems = identNode(ident) :: params.map(exprNode) ::: List(stmtNode(body))
+      JsonNode(kw.line, kw.column, "FuncDecl", elems)
 
-    s"""{
-        "line": $line,
-        "column": $col,
-        "kind": "Program",
-        "elems": [
-        $elemsJson
-        ]
-        }"""
+    case TopDecl.ExternDecl(kw, ident, params) =>
+      JsonNode(kw.line, kw.column, "ExternDecl", identNode(ident) :: params.map(exprNode))
+
+    case TopDecl.ErrorDecl(token) =>
+      JsonNode(token.line, token.column, "Error")
+  }
+
+  private def render(node: JsonNode, indent: Int, sb: StringBuilder): Unit = {
+    val pad   = " " * indent
+    val inner = " " * (indent + 2)
+
+    sb.append(pad).append("{\n")
+    sb.append(inner).append("\"line\": ").append(node.line).append(",\n")
+    sb.append(inner).append("\"column\": ").append(node.column).append(",\n")
+    sb.append(inner).append("\"kind\": \"").append(node.kind).append("\",\n")
+    sb.append(inner).append("\"elems\": ")
+
+    node.elems match {
+      case Nil =>
+        sb.append("[]\n")
+      case head :: tail =>
+        sb.append("[\n")
+        render(head, indent + 2, sb)
+        tail.foreach { elem =>
+          sb.append(",\n")
+          render(elem, indent + 2, sb)
+        }
+        sb.append("\n").append(inner).append("]\n")
+    }
+
+    sb.append(pad).append("}")
+  }
+
+  def toJson(decls: List[TopDecl]): String = {
+    val (line, col) = decls.headOption.map(d => (d.line, d.column)).getOrElse((1, 1))
+    val root = JsonNode(line, col, "Program", decls.map(topDeclNode))
+    val sb = new StringBuilder
+    render(root, 0, sb)
+    sb.append("\n").toString
   }
 }
