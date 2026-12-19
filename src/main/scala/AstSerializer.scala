@@ -8,6 +8,9 @@ object AstSerializer {
 
   private def identNode(ident: Token): JsonNode =
     JsonNode(ident.line, ident.column, "Ident")
+    
+  private def paramNode(param: Param): JsonNode =
+    JsonNode(param.line, param.column, "Param")
 
   private def exprNode(expr: Expr): JsonNode = expr match {
     case Expr.Binary(left, op, right) =>
@@ -28,9 +31,6 @@ object AstSerializer {
     case Expr.Ident(token) =>
       identNode(token)
 
-    case Expr.Param(ident, _) =>
-      JsonNode(ident.line, ident.column, "Param", List(identNode(ident)))
-
     case Expr.Call(ident, args) =>
       JsonNode(ident.line, ident.column, "Call", identNode(ident) :: args.map(exprNode))
 
@@ -43,13 +43,13 @@ object AstSerializer {
 
   private def stmtNode(stmt: Stmt): JsonNode = stmt match {
     case Stmt.Decl(kw, ident, _, value) =>
-      JsonNode(kw.line, kw.column, "Declare", List(identNode(ident), exprNode(value)))
+      JsonNode(kw.line, kw.column, "Declare", identNode(ident) :: value.map(exprNode).toList)
 
     case Stmt.Return(kw, value) =>
       JsonNode(kw.line, kw.column, "Return", value.map(exprNode).toList)
 
-    case Stmt.Assign(ident, assign, value) =>
-      JsonNode(assign.line, assign.column, "Assign", List(identNode(ident), exprNode(value)))
+    case Stmt.Assign(target, assign, value) =>
+      JsonNode(assign.line, assign.column, "Assign", List(exprNode(target), exprNode(value)))
 
     case Stmt.If(kw, cond, thenBranch, elseBranch) =>
       val elems = exprNode(cond) :: stmtNode(thenBranch) :: elseBranch.map(stmtNode).toList
@@ -76,11 +76,11 @@ object AstSerializer {
 
   private def topDeclNode(decl: TopDecl): JsonNode = decl match {
     case TopDecl.FuncDecl(kw, ident, params, returnType, body) =>
-      val elems = identNode(ident) :: params.map(exprNode) ::: List(stmtNode(body))
+      val elems = identNode(ident) :: params.map(paramNode) ::: List(stmtNode(body))
       JsonNode(kw.line, kw.column, "FuncDecl", elems)
 
     case TopDecl.ExternDecl(kw, ident, params, _) =>
-      JsonNode(kw.line, kw.column, "ExternDecl", identNode(ident) :: params.map(exprNode))
+      JsonNode(kw.line, kw.column, "ExternDecl", identNode(ident) :: params.map(paramNode))
 
     case TopDecl.ErrorDecl(token) =>
       JsonNode(token.line, token.column, "Error")

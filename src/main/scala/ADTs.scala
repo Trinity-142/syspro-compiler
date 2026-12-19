@@ -5,6 +5,8 @@ trait Coords {
 
 enum Type {
   case Int8, Int16, Int32, Int64, Bool, String, Void, AnyInt, Error
+  case Struct(name: String)
+  case Array(tpe: Type, size: Int)
   
   def isInt: Boolean = this match {
     case Int8 | Int16 | Int32 | Int64 | AnyInt => true
@@ -18,14 +20,27 @@ enum TopDecl(val startToken: Token) extends Coords {
 
   case FuncDecl(keyWord: Token.Def, 
                 ident: Token.Ident, 
-                params: List[Expr.Param],
+                params: List[Param],
                 returnType: Type,
                 body: Stmt.Block)           extends TopDecl(keyWord)
   case ExternDecl(keyWord: Token.Extern, 
                   ident: Token.Ident, 
-                  params: List[Expr.Param],
+                  params: List[Param],
                   returnType: Type)         extends TopDecl(keyWord)
+  case StructDecl(keyWord: Token.Struct,
+                  ident: Token.Ident,
+                  fields: List[Field])      extends TopDecl(keyWord)
   case ErrorDecl(token: Token)              extends TopDecl(token)
+}
+
+case class Field(ident: Token.Ident, tpe: Type) extends Coords {
+  def line: Int = ident.line
+  def column: Int = ident.column
+}
+
+case class Param(ident: Token.Ident, tpe: Type) extends Coords { 
+  def line: Int = ident.line
+  def column: Int = ident.column
 }
 
 enum Stmt(val startToken: Token) extends Coords {
@@ -33,8 +48,8 @@ enum Stmt(val startToken: Token) extends Coords {
   def column: Int = startToken.column
 
   case Return(keyWord: Token, expr: Option[Expr])                                 extends Stmt(keyWord)
-  case Decl(keyWord: Token, ident: Token, tpe: Type, value: Expr)                 extends Stmt(keyWord)
-  case Assign(ident: Token, assign: Token.Assign, value: Expr)                    extends Stmt(ident)
+  case Decl(keyWord: Token, ident: Token, tpe: Type, value: Option[Expr])         extends Stmt(keyWord)
+  case Assign(target: Expr, assign: Token.Assign, value: Expr)                    extends Stmt(target.startToken)
   case ExprStmt(expr: Expr)                                                       extends Stmt(expr.startToken)
   case If(keyWord: Token, cond: Expr, thenBranch: Stmt, elseBranch: Option[Stmt]) extends Stmt(keyWord)
   case While(keyWord: Token, cond: Expr, body: Stmt)                              extends Stmt(keyWord)
@@ -48,16 +63,17 @@ enum Expr(val startToken: Token) extends Coords {
   def line: Int = startToken.line
   def column: Int = startToken.column
 
-  case Binary(left: Expr, op: Token, right: Expr) extends Expr(op)
-  case Unary(op: Token, expr: Expr)               extends Expr(op)
-  case IntLiteral(value: Long, token: Token)      extends Expr(token)
-  case StringLiteral(value: String, token: Token) extends Expr(token)
-  case BoolLiteral(value: Boolean, token: Token)  extends Expr(token)
-  case Ident(ident: Token)                        extends Expr(ident)
-  case Param(ident: Token.Ident, tpe: Type)       extends Expr(ident)
-  case Call(ident: Token.Ident, args: List[Expr]) extends Expr(ident)
-  case ErrorExpr(token: Token)                    extends Expr(token)
-  case Cast(kw: Token.Cast, targetType: Type, expr: Expr) extends Expr(kw)
+  case Binary(left: Expr, op: Token, right: Expr)                   extends Expr(op)
+  case Unary(op: Token, expr: Expr)                                 extends Expr(op)
+  case IntLiteral(value: Long, token: Token)                        extends Expr(token)
+  case StringLiteral(value: String, token: Token)                   extends Expr(token)
+  case BoolLiteral(value: Boolean, token: Token)                    extends Expr(token)
+  case Ident(ident: Token)                                          extends Expr(ident)
+  case Call(ident: Token.Ident, args: List[Expr])                   extends Expr(ident)
+  case Cast(kw: Token.Cast, targetType: Type, expr: Expr)           extends Expr(kw)
+  case FieldAccess(base: Expr, dot: Token.Dot, field: Token.Ident)  extends Expr(dot)
+  case Subscript(base: Expr, lbracket: Token.Lbracket, index: Expr) extends Expr(lbracket)
+  case ErrorExpr(token: Token)                                      extends Expr(token)
 }
 
 enum Token(val line: Int, val column: Int) extends Coords {
@@ -65,6 +81,9 @@ enum Token(val line: Int, val column: Int) extends Coords {
   case Lparen(l: Int, c: Int)   extends Token(l, c)
   case Lbrace(l: Int, c: Int)   extends Token(l, c)
   case Rbrace(l: Int, c: Int)   extends Token(l, c)
+  case Lbracket(l: Int, c: Int) extends Token(l, c)
+  case Rbracket(l: Int, c: Int) extends Token(l, c)
+  case Dot(l: Int, c: Int)      extends Token(l, c)
   case Assign(l: Int, c: Int)   extends Token(l, c)
   case Semi(l: Int, c: Int)     extends Token(l, c)
   case Comma(l: Int, c: Int)    extends Token(l, c)
@@ -88,6 +107,7 @@ enum Token(val line: Int, val column: Int) extends Coords {
   case Return(l: Int, c: Int)   extends Token(l, c)
   case Def(l: Int, c: Int)      extends Token(l, c)
   case Extern(l: Int, c: Int)   extends Token(l, c)
+  case Struct(l: Int, c: Int)   extends Token(l, c)
   case If(l: Int, c: Int)       extends Token(l, c)
   case Else(l: Int, c: Int)     extends Token(l, c)
   case While(l: Int, c: Int)    extends Token(l, c)
@@ -117,6 +137,9 @@ enum Token(val line: Int, val column: Int) extends Coords {
     case _: Lparen       => "("
     case _: Lbrace       => "{"
     case _: Rbrace       => "}"
+    case _: Lbracket     => "["
+    case _: Rbracket     => "]"
+    case _: Dot          => "."
     case _: Assign       => "="
     case _: Semi         => ";"
     case _: Comma        => ","
@@ -139,6 +162,7 @@ enum Token(val line: Int, val column: Int) extends Coords {
     case _: Return       => "return"
     case _: Def          => "def"
     case _: Extern       => "extern"
+    case _: Struct       => "struct"
     case _: If           => "if"
     case _: Else         => "else"
     case _: While        => "while"
@@ -166,6 +190,9 @@ enum Token(val line: Int, val column: Int) extends Coords {
     case _: Rparen   => "RPAREN"
     case _: Lparen   => "LPAREN"
     case _: Lbrace   => "LBRACE"
+    case _: Lbracket => "LBRACKET"
+    case _: Rbracket => "RBRACKET"
+    case _: Dot      => "DOT"
     case _: Rbrace   => "RBRACE"
     case _: Assign   => "ASSIGN"
     case _: Semi     => "SEMI"
@@ -189,6 +216,7 @@ enum Token(val line: Int, val column: Int) extends Coords {
     case _: Return   => "RETURN"
     case _: Def      => "DEF"
     case _: Extern   => "EXTERN"
+    case _: Struct   => "STRUCT"
     case _: If       => "IF"
     case _: Else     => "ELSE"
     case _: While    => "WHILE"

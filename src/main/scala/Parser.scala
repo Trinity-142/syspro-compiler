@@ -110,13 +110,13 @@ object Parser {
       loop(Nil)
   }
 
-  private def parseParams: ParseOrError[List[Expr.Param]] = {
+  private def parseParams: ParseOrError[List[Param]] = {
     commaSeparatedUntilRparen(
         for {
         paramName <- expect[Token.Ident]("parameter name")
         _         <- expect[Token.Colon]("':'")
         paramType <- parseType
-      } yield Expr.Param(paramName, paramType)
+      } yield Param(paramName, paramType)
     )
   }
 
@@ -246,7 +246,7 @@ object Parser {
         _     <- expect[Token.Assign]("'=' after declaration")
         expr  <- parseExpr(0)
         _     <- expect[Token.Semi]("';'")
-      } yield Stmt.Decl(kw, ident, tpe, expr)).recoverToStmt
+      } yield Stmt.Decl(kw, ident, tpe, Some(expr))).recoverToStmt
 
     case Some(_: Token.If) =>
       (for {
@@ -288,7 +288,7 @@ object Parser {
           case Some(assign) => for {
             rhs <- parseExpr(0)
             _ <- expect[Token.Semi]("';'")
-          } yield Stmt.Assign(ident, assign, rhs)
+          } yield Stmt.Assign(lhs, assign, rhs)
           case None =>
             expect[Token.Semi]("';'").as(Stmt.ExprStmt(lhs))
         }
