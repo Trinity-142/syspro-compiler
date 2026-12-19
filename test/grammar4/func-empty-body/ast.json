@@ -19,8 +19,7 @@
       "line": 1,
       "column": 17,
       "kind": "Block",
-      "elems": [
-      ]
+      "elems": []
     }
     ]
   },
@@ -43,7 +42,7 @@
       "elems": [
       {
         "line": 5,
-        "column": 8,
+        "column": 5,
         "kind": "Call",
         "elems": [
         {

@@ -55,10 +55,10 @@ private def compile(cfg: Config): Step[Unit] = {
     _                <- writeOpt(cfg.astOut, AstSerializer.toJson(ast))
     _                <- checkErrors(if (parseErrs.nonEmpty) parseErrs else lexerErrors(tokens))
 
-    _                <- checkErrors(AstAnalyzer.analyzeProgram(ast))
+    typedAst         <- AstAnalyzer.analyzeProgram(ast).left.map(Stop.Failed(_))
     llvmOut          <- cfg.llvmOut.toRight(Stop.Done)
 
-    _                <- emitOutput(ast, llvmOut)
+    _                <- emitOutput(typedAst, llvmOut)
   } yield ()
 }
 
@@ -94,7 +94,7 @@ private def parseArgs(args: List[String]): Step[Config] = {
   loop(args, Config())
 }
 
-private def emitOutput(ast: List[TopDecl], out: String): Step[Unit] = {
+private def emitOutput(ast: List[TypedTopDecl], out: String): Step[Unit] = {
   val llvmIR = IRGenerator.codeGenProgram(ast)
   if (out.endsWith(".ll")) writeFile(out, llvmIR)
   else compileToBinary(llvmIR, out)

@@ -19,7 +19,6 @@
       "line": 1,
       "column": 9,
       "kind": "Param",
-      "type": "String",
       "elems": [
       {
         "line": 1,
@@ -36,7 +35,7 @@
       "elems": [
       {
         "line": 2,
-        "column": 19,
+        "column": 5,
         "kind": "Call",
         "elems": [
         {
@@ -73,7 +72,6 @@
       "line": 5,
       "column": 11,
       "kind": "Param",
-      "type": "Bool",
       "elems": [
       {
         "line": 5,
@@ -116,7 +114,7 @@
       },
       {
         "line": 9,
-        "column": 19,
+        "column": 5,
         "kind": "Call",
         "elems": [
         {
@@ -153,7 +151,6 @@
       "line": 12,
       "column": 27,
       "kind": "Param",
-      "type": "String",
       "elems": [
       {
         "line": 12,
@@ -184,7 +181,7 @@
       "elems": [
       {
         "line": 15,
-        "column": 8,
+        "column": 5,
         "kind": "Call",
         "elems": [
         {
@@ -203,7 +200,7 @@
       },
       {
         "line": 16,
-        "column": 10,
+        "column": 5,
         "kind": "Call",
         "elems": [
         {

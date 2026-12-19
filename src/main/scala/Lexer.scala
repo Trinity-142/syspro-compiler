@@ -13,7 +13,15 @@ object Lexer {
     "break"     -> Token.Break.apply,
     "continue"  -> Token.Continue.apply,
     "true"      -> Token.True.apply,
-    "false"     -> Token.False.apply
+    "false"     -> Token.False.apply,
+    "Int8"      -> Token.Int8.apply,
+    "Int16"     -> Token.Int16.apply,
+    "Int32"     -> Token.Int32.apply,
+    "Int64"     -> Token.Int64.apply,
+    "Bool"      -> Token.Bool.apply,
+    "String"   -> Token.StrType.apply,
+    "Void"      -> Token.Void.apply,
+    "cast"      -> Token.Cast.apply,
   )
 
   private val twoCharTokens: Map[(Char, Char), (Int, Int) => Token] = Map(
@@ -33,15 +41,23 @@ object Lexer {
     '-' -> Token.Minus.apply,
     '*' -> Token.Mult.apply,
     '/' -> Token.Div.apply,
+    '%' -> Token.Mod.apply,
     '(' -> Token.Lparen.apply,
     ')' -> Token.Rparen.apply,
     '{' -> Token.Lbrace.apply,
     '}' -> Token.Rbrace.apply,
     '<' -> Token.Lt.apply,
     '>' -> Token.Gt.apply,
-    '!' -> Token.Not.apply
+    '!' -> Token.Not.apply,
+    ':' -> Token.Colon.apply
   )
 
+  private val escapeChars: Map[Char, Char] = Map(
+    'n'  -> '\n',
+    't'  -> '\t',
+    '\\' -> '\\',
+    '"'  -> '"'
+  )
 
   @tailrec
   def lexing(chars: LazyList[Char], line: Int, column: Int, tokens: List[Token]): List[Token] = chars match {
@@ -50,6 +66,11 @@ object Lexer {
 
     case '/' #:: '*' #:: tail =>
       val (nextChars, nextLine, nextColumn, nextTokens) = skipBlockComment(tail, line, column + 2, line, column, tokens)
+      lexing(nextChars, nextLine, nextColumn, nextTokens)
+
+    case '"' #:: tail =>
+      val (nextChars, nextLine, nextColumn, nextTokens) =
+        readString(tail, line, column + 1, line, column, StringBuilder(), tokens)
       lexing(nextChars, nextLine, nextColumn, nextTokens)
 
     case c1 #:: c2 #:: tail if twoCharTokens.contains((c1, c2)) =>
@@ -96,7 +117,8 @@ object Lexer {
                                column: Int,
                                startLine: Int,
                                startColumn: Int,
-                               tokens: List[Token]): (LazyList[Char], Int, Int, List[Token]) = {
+                               tokens: List[Token]
+                              ): (LazyList[Char], Int, Int, List[Token]) = {
     chars match
       case '*' #:: '/' #:: tail =>
         (tail, line, column + 2, tokens)
@@ -110,5 +132,36 @@ object Lexer {
       case LazyList() =>
         val errorToken = Token.ErrorTok("unterminated block comment", startLine, startColumn)
         (chars, line, column, errorToken :: tokens)
+  }
+
+  @tailrec
+  private def readString(chars: LazyList[Char],
+                         line: Int,
+                         column: Int,
+                         startLine: Int,
+                         startColumn: Int,
+                         acc: StringBuilder,
+                         tokens: List[Token],
+                         hasError: Boolean = false
+                        ): (LazyList[Char], Int, Int, List[Token]) = chars match {
+    case '"' #:: tail =>
+      val nextTokens =
+        if (hasError) tokens
+        else Token.StrTok(acc.toString, startLine, startColumn) :: tokens
+      (tail, line, column + 1, nextTokens)
+
+    case '\\' #:: esc #:: tail if escapeChars.contains(esc) =>
+      readString(tail, line, column + 2, startLine, startColumn, acc.append(escapeChars(esc)), tokens, hasError)
+
+    case '\\' #:: other #:: tail if other != '\n' =>
+      val err = Token.ErrorTok(s"invalid escape sequence: '\\$other'", line, column)
+      readString(tail, line, column + 2, startLine, startColumn, acc, err :: tokens, hasError = true)
+
+    case ('\n' #:: _) | LazyList() =>
+      val err = Token.ErrorTok("unterminated string", startLine, startColumn)
+      (chars, line, column, err :: tokens)
+
+    case c #:: tail =>
+      readString(tail, line, column + 1, startLine, startColumn, acc.append(c), tokens, hasError)
   }
 }

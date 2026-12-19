@@ -27,7 +27,7 @@
         "elems": [
         {
           "line": 2,
-          "column": 18,
+          "column": 12,
           "kind": "Call",
           "elems": [
           {
@@ -66,7 +66,6 @@
       "line": 5,
       "column": 12,
       "kind": "Param",
-      "type": "Int64",
       "elems": [
       {
         "line": 5,
